@@ -105,10 +105,10 @@ The separate world basemap uses the public-domain Natural Earth layer noted abov
 
 | Time | Action |
 | --- | --- |
-| 0–15 s | Open **Fiber cut** with seed **49** and a **30 s** window. Show **167 raw alarms → 1 incident** and **99.4%** noise reduction. |
-| 15–30 s | Point to the red **Amp2–Amp3** span. Show the same span on the incident map, then read the affected services and suggested C-OTDR check. |
-| 30–45 s | Select **Mixed storm** and click **Generate**. Show **188 raw alarms → 2 incidents** and select **Client1 · LOF** on the incident map. |
-| 45–60 s | Show the symptom timeline and turn on **Show raw alarms** to compare the original alarm stream with the incident view. |
+| 0–15 s | Open **World cable landings** and click **Run mixed-storm demo**. The preset loads **Chennai → Tuas** at seed **49** and a **30 s** window. |
+| 15–30 s | Show the shared cable listings, then scroll to **188 raw alarms → 2 incidents**. |
+| 30–45 s | Compare the **Amp2–Amp3 · LOS** and **Client1 · LOF** incident cards. Point out the different affected services and next actions. |
+| 45–60 s | Expand a symptom timeline and turn on **Show raw alarms** to compare the original alarm stream with the incident view. |
 
 See the [Understand stage](docs/lifecycle/01-understand.md) and
 [project evidence log](docs/evidence/log.md) for build and verification details.

@@ -10,7 +10,7 @@ import streamlit as st
 from correlator import DEFAULT_WINDOW_SECONDS, Incident, correlate_alarms
 from generator import SCENARIOS, Alarm, generate_alarms
 from incident_map import build_incident_map
-from landings import render_landing_catalog
+from landings import load_catalog, render_landing_catalog
 from topology import DEFAULT_TOPOLOGY, Topology, build_topology
 
 _SCENARIO_LABELS = {
@@ -146,18 +146,48 @@ def raw_alarm_table(alarms: list[Alarm]) -> pd.DataFrame:
     )
 
 
+def run_mixed_storm_demo() -> None:
+    catalog = load_catalog()
+    origin, destination = "chennai-india", "tuas-singapore"
+    scenario, seed, window = "mixed_storm", 49, int(DEFAULT_WINDOW_SECONDS)
+    st.session_state.update({
+        "landing-origin": origin,
+        "landing-destination": destination,
+        "triage-scenario-world": scenario,
+        "triage-seed-world": seed,
+        "triage-window-world": window,
+        "triage-settings-world": (
+            (catalog[origin]["name"], catalog[destination]["name"]),
+            scenario,
+            seed,
+            window,
+        ),
+    })
+
+
+
 def render_triage(topology: Topology, *, demo: bool) -> None:
     view = "demo" if demo else "world"
     endpoints = topology.line_path[0].id, topology.line_path[-1].id
 
+    seed_key = f"triage-seed-{view}"
+    window_key = f"triage-window-{view}"
+    st.session_state.setdefault(seed_key, 49)
+    st.session_state.setdefault(window_key, int(DEFAULT_WINDOW_SECONDS))
+
     form_location = st.sidebar if demo else st
     with form_location.form(f"scenario-controls-{view}"):
         scenario_col, seed_col, window_col = (st, st, st) if demo else st.columns((2, 1, 1))
-        scenario = scenario_col.selectbox("Scenario", SCENARIOS, format_func=_SCENARIO_LABELS.__getitem__)
-        seed = seed_col.number_input("Seed", min_value=0, max_value=2**31 - 1, value=49, step=1)
+        scenario = scenario_col.selectbox(
+            "Scenario", SCENARIOS, format_func=_SCENARIO_LABELS.__getitem__,
+            key=f"triage-scenario-{view}",
+        )
+        seed = seed_col.number_input(
+            "Seed", min_value=0, max_value=2**31 - 1, value=None, step=1, key=seed_key,
+        )
         window = window_col.number_input(
             "Correlation window (seconds)", min_value=1, max_value=300,
-            value=int(DEFAULT_WINDOW_SECONDS), step=1,
+            value=None, step=1, key=window_key,
         )
         generate = st.form_submit_button(
             "Generate" if demo else "Run synthetic triage", type="primary", width="stretch",
@@ -165,7 +195,9 @@ def render_triage(topology: Topology, *, demo: bool) -> None:
 
     settings_key = f"triage-settings-{view}"
     previous = st.session_state.get(settings_key)
-    if generate or (demo and previous is None):
+    if generate and (seed is None or window is None):
+        st.error("Enter a seed and a correlation window.")
+    elif generate or (demo and previous is None):
         st.session_state[settings_key] = (endpoints, scenario, seed, window)
         previous = st.session_state[settings_key]
     if previous is None or previous[0] != endpoints:
@@ -253,7 +285,7 @@ def main() -> None:
         render_triage(DEFAULT_TOPOLOGY, demo=True)
         return
 
-    endpoints = render_landing_catalog()
+    endpoints = render_landing_catalog(run_mixed_storm_demo)
     if endpoints is not None:
         st.subheader("Synthetic triage")
         st.caption(f"Illustrative path · {endpoints[0]} → {endpoints[1]}")

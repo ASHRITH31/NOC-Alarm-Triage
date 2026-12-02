@@ -1,6 +1,7 @@
 """Offline explorer for the archived global cable landing catalog."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -24,9 +25,10 @@ def shared_cables(origin: dict, destination: dict) -> tuple[str, ...]:
     return tuple(sorted(origin["cables"][cable] for cable in common))
 
 
-def render_landing_catalog() -> tuple[str, str] | None:
+def render_landing_catalog(run_demo: Callable[[], None]) -> tuple[str, str] | None:
     catalog = load_catalog()
     st.title("World cable landings")
+    st.button("Run mixed-storm demo", on_click=run_demo)
     filters = st.columns(3)
     countries = sorted({row["country"] for row in catalog.values()})
     cables = {
