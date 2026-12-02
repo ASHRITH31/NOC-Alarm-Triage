@@ -118,16 +118,18 @@ def render_incident(incident: Incident) -> None:
             f"{incident.incident_id} · {incident.start_time:%H:%M:%S %Z}"
             f" · {incident.duration:.1f} s"
         )
+        st.write(f"**Affected services** · {', '.join(incident.affected_services) or 'None'}")
+        st.markdown(f"**Next action**\n\n{incident.suggested_action}")
         st.progress(incident.confidence, text=f"Confidence {incident.confidence:.1%}")
 
-        symptoms = Counter(alarm.alarm_type for alarm in incident.symptom_alarms)
-        summary = ", ".join(f"{alarm_type} ×{count}" for alarm_type, count in symptoms.most_common())
-        st.write(f"**Symptoms ({len(incident.symptom_alarms)})** · {summary or 'None'}")
-        st.write(f"**Affected services** · {', '.join(incident.affected_services) or 'None'}")
-        st.markdown(f"**Suggested action**\n\n{incident.suggested_action}")
-        st.markdown(f"**Correlation explanation**\n\n{incident.explanation}")
-        st.markdown("**Alarm timeline**")
-        render_timeline(incident)
+        with st.expander(f"Symptoms and timeline · {incident.incident_id}"):
+            symptoms = Counter(alarm.alarm_type for alarm in incident.symptom_alarms)
+            summary = ", ".join(
+                f"{alarm_type} ×{count}" for alarm_type, count in symptoms.most_common()
+            )
+            st.write(f"**Symptoms ({len(incident.symptom_alarms)})** · {summary or 'None'}")
+            st.markdown(f"**Correlation explanation**\n\n{incident.explanation}")
+            render_timeline(incident)
 
 
 def raw_alarm_table(alarms: list[Alarm]) -> pd.DataFrame:
@@ -148,10 +150,12 @@ def render_triage(topology: Topology, *, demo: bool) -> None:
     view = "demo" if demo else "world"
     endpoints = topology.line_path[0].id, topology.line_path[-1].id
 
-    with st.sidebar.form(f"scenario-controls-{view}"):
-        scenario = st.selectbox("Scenario", SCENARIOS, format_func=_SCENARIO_LABELS.__getitem__)
-        seed = st.number_input("Seed", min_value=0, max_value=2**31 - 1, value=49, step=1)
-        window = st.number_input(
+    form_location = st.sidebar if demo else st
+    with form_location.form(f"scenario-controls-{view}"):
+        scenario_col, seed_col, window_col = (st, st, st) if demo else st.columns((2, 1, 1))
+        scenario = scenario_col.selectbox("Scenario", SCENARIOS, format_func=_SCENARIO_LABELS.__getitem__)
+        seed = seed_col.number_input("Seed", min_value=0, max_value=2**31 - 1, value=49, step=1)
+        window = window_col.number_input(
             "Correlation window (seconds)", min_value=1, max_value=300,
             value=int(DEFAULT_WINDOW_SECONDS), step=1,
         )
@@ -165,7 +169,7 @@ def render_triage(topology: Topology, *, demo: bool) -> None:
         st.session_state[settings_key] = (endpoints, scenario, seed, window)
         previous = st.session_state[settings_key]
     if previous is None or previous[0] != endpoints:
-        st.info("Set the scenario in the sidebar and select Run synthetic triage.")
+        st.caption("Choose a scenario and run triage to see incidents for this pair.")
         return
 
     _, scenario, seed, window = previous
@@ -179,6 +183,10 @@ def render_triage(topology: Topology, *, demo: bool) -> None:
     raw.metric("Raw alarms", result.raw_count, border=True)
     incidents.metric("Incidents", result.incident_count, border=True)
     reduction.metric("Noise reduction", f"{result.noise_reduction_percent:.1f}%", border=True)
+
+    st.subheader("Incidents")
+    for incident in result.incidents:
+        render_incident(incident)
 
     st.subheader("Transport topology")
     render_topology(result.incidents, topology)
@@ -207,20 +215,41 @@ def render_triage(topology: Topology, *, demo: bool) -> None:
             f"Affected services · {', '.join(selected_incident.affected_services) or 'None'}"
         )
 
-    st.subheader("Incidents")
-    for incident in result.incidents:
-        render_incident(incident)
-
     if st.toggle("Show raw alarms"):
         st.dataframe(raw_alarm_table(alarms), hide_index=True, width="stretch")
 
 
 def main() -> None:
     st.set_page_config(page_title="NOC Alarm Triage", layout="wide")
-    st.title("NOC Alarm Triage")
+    st.html("""
+        <style>
+        [data-testid="stMainBlockContainer"] {
+            padding-top: 3.5rem;
+            padding-inline: clamp(1rem, 3vw, 3rem);
+            max-width: 100rem;
+        }
+        [data-testid="stSidebar"] { border-right: 1px solid #2a3d57; }
+        [data-testid="stMetric"] {
+            background: #15243a;
+            border: 1px solid #344b67;
+            border-radius: .8rem;
+        }
+        [data-testid="stMetricValue"] { color: #74dcfa; }
+        [data-testid="stBaseButton-primary"],
+        [data-testid="stBaseButton-primaryFormSubmit"] { color: #0b1424; }
+        [data-testid="stPlotlyChart"] { overflow: hidden; border-radius: .8rem; }
+        .noc-brand { color: #8bdcf0; font-size: .9rem; font-weight: 700; letter-spacing: .03em; }
+        @media (max-width: 640px) {
+            [data-testid="stMainBlockContainer"] { padding-top: 3.25rem; }
+            [data-testid="stMainBlockContainer"] h1 { font-size: 2rem; }
+        }
+        </style>
+    """)
+    st.sidebar.html('<div class="noc-brand">NOC Alarm Triage</div>')
     view = st.sidebar.radio("View", ("Demo triage", "World cable landings"))
     if view == "Demo triage":
-        st.caption("Synthetic optical transport alarms · Chennai to Singapore")
+        st.title("Chennai–Singapore triage")
+        st.caption("Synthetic optical transport alarms")
         render_triage(DEFAULT_TOPOLOGY, demo=True)
         return
 

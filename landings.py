@@ -26,11 +26,7 @@ def shared_cables(origin: dict, destination: dict) -> tuple[str, ...]:
 
 def render_landing_catalog() -> tuple[str, str] | None:
     catalog = load_catalog()
-    st.header("World cable landings")
-    st.caption(
-        f"{len(catalog):,} mapped landing points · Historical snapshot, late 2022 · "
-        "Source: TeleGeography, archived by Open Undersea Cable Map · CC BY-NC-SA 3.0"
-    )
+    st.title("World cable landings")
     filters = st.columns(3)
     countries = sorted({row["country"] for row in catalog.values()})
     cables = {
@@ -38,12 +34,12 @@ def render_landing_catalog() -> tuple[str, str] | None:
         for row in catalog.values()
         for cable_id, name in row["cables"].items()
     }
-    country = filters[0].selectbox("Filter by country or territory", countries, index=None)
+    country = filters[0].selectbox("Country or territory", countries, index=None)
     cable = filters[1].selectbox(
-        "Filter by cable", sorted(cables, key=cables.__getitem__),
+        "Cable system", sorted(cables, key=cables.__getitem__),
         format_func=cables.__getitem__, index=None,
     )
-    query = filters[2].text_input("Search landing-point names").strip().casefold()
+    query = filters[2].text_input("Search landing points").strip().casefold()
     visible = [
         row for row in catalog.values()
         if (country is None or row["country"] == country)
@@ -51,16 +47,11 @@ def render_landing_catalog() -> tuple[str, str] | None:
         and query in row["name"].casefold()
     ]
 
-    pair = st.columns(2)
-    origin = pair[0].selectbox(
-        "Origin landing point", tuple(catalog), index=None,
-        format_func=lambda point: catalog[point]["name"],
-    )
-    destination = pair[1].selectbox(
-        "Destination landing point", tuple(point for point in catalog if point != origin),
-        index=None, format_func=lambda point: catalog[point]["name"],
-    )
-    selected = [catalog[point] for point in (origin, destination) if point is not None]
+    selected = [
+        catalog[point]
+        for key in ("landing-origin", "landing-destination")
+        if (point := st.session_state.get(key)) in catalog
+    ]
 
     figure = go.Figure(land_trace(_DATA / "world_land_outlines.json"))
     figure.add_scattergl(
@@ -69,7 +60,7 @@ def render_landing_catalog() -> tuple[str, str] | None:
         text=[row["name"] for row in visible],
         customdata=[row["id"] for row in visible],
         mode="markers", name="Landing point",
-        marker=dict(size=6, color="#0369a1", opacity=0.75),
+        marker=dict(size=6, color="#55d7f5", opacity=0.82),
         hovertemplate="%{text}<extra></extra>",
     )
     figure.add_scatter(
@@ -77,21 +68,24 @@ def render_landing_catalog() -> tuple[str, str] | None:
         y=[row["latitude"] for row in selected],
         text=[row["name"] for row in selected],
         mode="markers", name="Selected endpoint",
-        marker=dict(size=13, color="#b91c1c", line=dict(color="white", width=2)),
+        marker=dict(size=13, color="#a5f3fc", line=dict(color="#0b1424", width=2)),
         hovertemplate="%{text}<extra></extra>",
     )
     figure.update_layout(
-        height=480, margin=dict(l=4, r=4, t=8, b=8),
-        plot_bgcolor="#eff6ff", paper_bgcolor="#eff6ff", font=dict(color="#0f172a"),
-        legend=dict(orientation="h"),
+        height=330, margin=dict(l=10, r=10, t=4, b=8),
+        plot_bgcolor="#0b1d35", paper_bgcolor="#0b1d35", font=dict(color="#dbeafe"),
+        legend=dict(orientation="h", yanchor="top", y=1, x=0.02),
         xaxis=dict(range=[-180, 180], visible=False),
-        yaxis=dict(range=[-61, 86], visible=False, scaleanchor="x"),
+        yaxis=dict(range=[-61, 86], visible=False, scaleanchor="x", constrain="domain"),
     )
     event = st.plotly_chart(
         figure, width="stretch", theme=None, key="world-landings",
         on_select="rerun", selection_mode="points",
     )
     st.caption(f"{len(visible):,} matching landing points. Click a marker for its cable list.")
+    st.caption(
+        "Late-2022 snapshot · TeleGeography, archived by Open Undersea Cable Map · CC BY-NC-SA 3.0"
+    )
     points = event.selection.points
     if points:
         point_id = points[-1].get("customdata")
@@ -100,6 +94,17 @@ def render_landing_catalog() -> tuple[str, str] | None:
             st.markdown(f"**Landing point** · {row['name']}")
             names = ", ".join(sorted(row["cables"].values()))
             st.write(f"**Cable systems in snapshot** · {names or 'None listed'}")
+
+    st.subheader("Choose simulation endpoints")
+    pair = st.columns(2)
+    origin = pair[0].selectbox(
+        "Origin landing point", tuple(catalog), index=None, key="landing-origin",
+        format_func=lambda point: catalog[point]["name"],
+    )
+    destination = pair[1].selectbox(
+        "Destination landing point", tuple(point for point in catalog if point != origin),
+        index=None, key="landing-destination", format_func=lambda point: catalog[point]["name"],
+    )
 
     if not origin or not destination:
         return None
