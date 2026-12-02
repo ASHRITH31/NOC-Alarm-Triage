@@ -104,3 +104,16 @@
   demo based on the verified Stage 5 browser results. Confirmed the local
   Streamlit runtime and passed all 45 tests on Python 3.11.18.
 - Stage commit hash: `70fd980e011c9b735c757acfcd9abded74ec0ecd`.
+
+## Incident map extension (2026-12-02)
+
+- Request: Add an interactive map to the local dashboard so operators can
+  locate a selected synthetic incident and see its downstream impact.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Added the illustrative route, selectable incident highlights, and
+  a bundled public-domain Natural Earth basemap. Browser and AppTest checks
+  verified the Amp2 to Amp3 span and the separate Client1 fault at Singapore.
+  The map uses a local basemap. All 45 tests passed on Python 3.11.18.
+- Stage commit hash: `503a5d80b6dab4669aab83d2334f422a8129d07e`.
