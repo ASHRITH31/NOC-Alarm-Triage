@@ -157,3 +157,16 @@
   that users can change the destination, run a custom scenario, and
   restore the preset. All 48 pytest tests passed.
 - Stage commit hash: `a94fc8306ee25d191dd86b77d390eca4a77026a6`.
+
+## Public Streamlit deployment (2026-12-02)
+
+- Request: Publish the challenge demo on Streamlit Community Cloud and
+  verify the world map and one-click preset on the hosted app.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Deployed main/app.py with Python 3.11 at
+  https://noc-alarm-triage.streamlit.app/. Verified the 1,413-point catalog
+  and the Chennai to Tuas preset in the hosted browser. It produced 188
+  alarms and two incidents, with Client1 LOF separate.
+- Stage commit hash (deployed app): `6705cad5e7ad7d27999c34b2a1da3aa34b548547`.

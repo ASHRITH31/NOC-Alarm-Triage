@@ -1,5 +1,8 @@
 # NOC Alarm Triage
 
+[Open the hosted demo](https://noc-alarm-triage.streamlit.app/). Select
+**World cable landings** and click **Run mixed-storm demo**.
+
 A fiber cut or amplifier failure can trigger hundreds of loss-of-signal,
 framing, optical quality, and client outage alarms. When the alarms arrive
 from multiple vendor systems, an operator has to piece together the fault
