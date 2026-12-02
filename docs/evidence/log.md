@@ -92,3 +92,15 @@
   The browser displayed the separate Client1 fault and raw table. AppTest
   verified 188 raw rows. All 45 tests passed on Python 3.11.18.
 - Stage commit hash: `be05db8ff8521ce51d754b589cf3dcaca62326df`.
+
+## Stage 6 - README (2026-12-02)
+
+- Request: Document the problem, architecture, local setup, correlation
+  rules, assumptions, limitations, future work, and a 60-second demo.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Added the README with a clear synthetic-data statement and a
+  demo based on the verified Stage 5 browser results. Confirmed the local
+  Streamlit runtime and passed all 45 tests on Python 3.11.18.
+- Stage commit hash: `70fd980e011c9b735c757acfcd9abded74ec0ecd`.
