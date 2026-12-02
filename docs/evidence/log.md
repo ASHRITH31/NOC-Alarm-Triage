@@ -36,3 +36,16 @@
   span impact, and client-port isolation. All nine tests passed on Python
   3.11.18. The topology commit was pushed to origin/main.
 - Stage commit hash: `ccf6c592d39c0f2e9732b450ebf275e38d9edcb8`.
+
+## Stage 2 - Synthetic alarm generator (2026-12-02)
+
+- Request: Generate five seeded synthetic scenarios with a cross-vendor
+  fiber-cut cascade, timestamp jitter, duplicates, and a mixed storm.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Implemented all five scenarios and all ten alarm types.
+  Verified reproducibility, the fiber-cut count and timing, and the mixed
+  storm's distinct card fault and 20 flap reports. All 27 tests passed
+  on Python 3.11.18. The generator commit was pushed to origin/main.
+- Stage commit hash: `c903f25be3dd2994768d7b8784fb69cf7c1e9e9d`.
