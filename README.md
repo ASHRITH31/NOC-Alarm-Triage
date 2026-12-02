@@ -9,7 +9,7 @@ NOC Alarm Triage correlates those alarms on a shared optical topology. Its
 Streamlit dashboard shows the suspected root cause, confidence, downstream
 symptoms, affected services, and a suggested next action for each incident.
 
-**All network topology, equipment locations, services, and alarms are synthetic.**
+**All simulated topology, equipment locations, services, and alarms are synthetic.**
 The demo models a fictional Chennai-to-Singapore transport path.
 
 ## Architecture
@@ -63,6 +63,28 @@ The only geographic reference data is the bundled public-domain
 [Natural Earth 1:110m land layer](https://www.naturalearthdata.com/about/terms-of-use/),
 sourced from [Natural Earth Vector v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson).
 The map works without a live tile service.
+
+## World cable landings
+
+Select **World cable landings** in the sidebar. Search or filter by country
+or cable, and click a marker to inspect its cable list. Select an origin and
+a destination to see which cable systems the snapshot lists at both places.
+Then choose a scenario and click **Run synthetic triage** to apply the same
+correlation engine to an illustrative topology named for those endpoints.
+
+The catalog contains 1,413 mapped points across 180 countries and territories
+in a **late-2022 snapshot**. It includes planned systems from that snapshot.
+A shared cable listing does not establish active connectivity or a service
+route. Simulations work for distinct endpoints with or without a shared cable.
+
+The offline landing catalog is adapted from TeleGeography's historical
+Submarine Cable Map as archived by
+[Open Undersea Cable Map](https://github.com/stevesong/open_undersea_cable_map/tree/e7903491e73bcac0d0b013b945897d10928483c4).
+The adaptation retains named locations with coordinates and cable
+associations, rounds coordinates, and omits unresolved locations.
+The file [cable_landings.json](data/cable_landings.json) is distributed under
+[CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+The separate world basemap uses the public-domain Natural Earth layer noted above.
 
 ## Assumptions and limitations
 

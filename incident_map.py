@@ -20,21 +20,25 @@ _LAND_OUTLINES = Path(__file__).with_name("data") / "land_outlines.json"
 _COLORS = {"Suspected root": "#b91c1c", "Affected": "#a16207", "Other route": "#334155"}
 
 
-def build_incident_map(incident: Incident) -> go.Figure:
-    """Highlight the selected incident's root and downstream route."""
-    root = ELEMENTS[incident.root_cause_element]
-    affected = {element.id for element in downstream_of(root.id)}
-    figure = go.Figure()
+def land_trace(path: Path) -> go.Scatter:
+    """Draw bundled land polygons without a map tile service."""
     longitude, latitude = [], []
-    for ring in json.loads(_LAND_OUTLINES.read_text(encoding="ascii")):
+    for ring in json.loads(path.read_text(encoding="ascii")):
         x, y = zip(*ring)
         longitude.extend((*x, None))
         latitude.extend((*y, None))
-    figure.add_scatter(
+    return go.Scatter(
         x=longitude, y=latitude, mode="lines", fill="toself",
         fillcolor="#e2e8f0", line=dict(color="#94a3b8", width=0.7),
         hoverinfo="skip", showlegend=False,
     )
+
+
+def build_incident_map(incident: Incident) -> go.Figure:
+    """Highlight the selected incident's root and downstream route."""
+    root = ELEMENTS[incident.root_cause_element]
+    affected = {element.id for element in downstream_of(root.id)}
+    figure = go.Figure(land_trace(_LAND_OUTLINES))
 
     shown = set()
     for element in LINE_PATH:

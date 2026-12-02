@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from random import Random
 from typing import Literal
 
-from topology import downstream_of
+from topology import DEFAULT_TOPOLOGY, Topology
 
 AlarmType = Literal[
     "LOS", "LOF", "LOW_RX_POWER", "OSNR_DEGRADED", "FEC_UNCORRECTABLE",
@@ -65,10 +65,11 @@ def _cascade(
     count: int,
     duration: float,
     symptoms: dict[str, tuple[AlarmType, ...]],
+    topology: Topology,
 ) -> list[_Event]:
     targets = [
         (element.id, alarm_type, element.position_index)
-        for element in downstream_of(root)
+        for element in topology.downstream_of(root)
         for alarm_type in symptoms.get(element.type, ())
     ]
     events: list[_Event] = [(0, root, root_type)]
@@ -89,6 +90,7 @@ def generate_alarms(
     seed: int = 0,
     *,
     start: datetime = DEFAULT_START,
+    topology: Topology = DEFAULT_TOPOLOGY,
 ) -> list[Alarm]:
     """Return chronological, reproducible alarm records for a named scenario."""
     if scenario not in SCENARIOS:
@@ -99,15 +101,15 @@ def generate_alarms(
     if scenario == "isolated_card_fault":
         events = [card_fault]
     elif scenario == "amp_failure":
-        events = _cascade(rng, "Amp2", "AMP_PUMP_FAIL", 65, 18, _HARD_SYMPTOMS)
+        events = _cascade(rng, "Amp2", "AMP_PUMP_FAIL", 65, 18, _HARD_SYMPTOMS, topology)
     elif scenario == "fiber_degradation":
         events = _cascade(
-            rng, CUT_SPAN, "OSNR_DEGRADED", 40, 24, _DEGRADED_SYMPTOMS
+            rng, CUT_SPAN, "OSNR_DEGRADED", 40, 24, _DEGRADED_SYMPTOMS, topology
         )
     else:
         events = _cascade(
             rng, CUT_SPAN, "LOS", rng.randint(150, 300),
-            rng.uniform(2, 30), _HARD_SYMPTOMS,
+            rng.uniform(2, 30), _HARD_SYMPTOMS, topology,
         )
         if scenario == "mixed_storm":
             events.append((8, CARD_PORT, "LOF"))

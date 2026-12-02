@@ -10,7 +10,8 @@ import streamlit as st
 from correlator import DEFAULT_WINDOW_SECONDS, Incident, correlate_alarms
 from generator import SCENARIOS, Alarm, generate_alarms
 from incident_map import build_incident_map
-from topology import CLIENT_PORTS, LINE_PATH, SERVICES, downstream_of
+from landings import render_landing_catalog
+from topology import DEFAULT_TOPOLOGY, Topology, build_topology
 
 _SCENARIO_LABELS = {
     "fiber_cut": "Fiber cut",
@@ -32,22 +33,22 @@ _TOPOLOGY_COLORS = {
 }
 
 
-def render_topology(incidents: tuple[Incident, ...]) -> None:
+def render_topology(incidents: tuple[Incident, ...], topology: Topology) -> None:
     roots = {incident.root_cause_element for incident in incidents}
     affected = {
         element.id
         for root in roots
-        for element in downstream_of(root)
+        for element in topology.downstream_of(root)
         if element.type != "client_port"
     }
     affected.update(
-        SERVICES[service_id].client_port_id
+        topology.services[service_id].client_port_id
         for incident in incidents
         for service_id in incident.affected_services
     )
 
     boxes = []
-    for element in (*LINE_PATH, *CLIENT_PORTS):
+    for element in (*topology.line_path, *topology.client_ports):
         status = "Healthy"
         if element.id in roots:
             status = "Root cause"
@@ -57,7 +58,7 @@ def render_topology(incidents: tuple[Incident, ...]) -> None:
         background, foreground = _TOPOLOGY_COLORS[status]
         vendor = element.vendor or "Passive fiber"
         boxes.append(
-            f'<div class="noc-node" style="background:{background};color:{foreground}">'
+            f'<div class="noc-node" role="listitem" style="background:{background};color:{foreground}">'
             f'<strong>{escape(element.id)}</strong><small>{escape(vendor)}</small>'
             f'<small>{status}</small></div>'
         )
@@ -143,25 +144,33 @@ def raw_alarm_table(alarms: list[Alarm]) -> pd.DataFrame:
     )
 
 
-def main() -> None:
-    st.set_page_config(page_title="NOC Alarm Triage", layout="wide")
-    st.title("NOC Alarm Triage")
-    st.caption("Synthetic optical transport alarms · Chennai to Singapore")
+def render_triage(topology: Topology, *, demo: bool) -> None:
+    view = "demo" if demo else "world"
+    endpoints = topology.line_path[0].id, topology.line_path[-1].id
 
-    with st.sidebar.form("scenario-controls"):
+    with st.sidebar.form(f"scenario-controls-{view}"):
         scenario = st.selectbox("Scenario", SCENARIOS, format_func=_SCENARIO_LABELS.__getitem__)
         seed = st.number_input("Seed", min_value=0, max_value=2**31 - 1, value=49, step=1)
         window = st.number_input(
             "Correlation window (seconds)", min_value=1, max_value=300,
             value=int(DEFAULT_WINDOW_SECONDS), step=1,
         )
-        generate = st.form_submit_button("Generate", type="primary", width="stretch")
+        generate = st.form_submit_button(
+            "Generate" if demo else "Run synthetic triage", type="primary", width="stretch",
+        )
 
-    if generate or "triage_settings" not in st.session_state:
-        st.session_state.triage_settings = (scenario, seed, window)
-    scenario, seed, window = st.session_state.triage_settings
-    alarms = generate_alarms(scenario, seed)
-    result = correlate_alarms(alarms, window)
+    settings_key = f"triage-settings-{view}"
+    previous = st.session_state.get(settings_key)
+    if generate or (demo and previous is None):
+        st.session_state[settings_key] = (endpoints, scenario, seed, window)
+        previous = st.session_state[settings_key]
+    if previous is None or previous[0] != endpoints:
+        st.info("Set the scenario in the sidebar and select Run synthetic triage.")
+        return
+
+    _, scenario, seed, window = previous
+    alarms = generate_alarms(scenario, seed, topology=topology)
+    result = correlate_alarms(alarms, window, topology=topology)
 
     incident_label = "incident" if result.incident_count == 1 else "incidents"
     st.header(f"{result.raw_count} raw alarms → {result.incident_count} {incident_label}")
@@ -172,30 +181,31 @@ def main() -> None:
     reduction.metric("Noise reduction", f"{result.noise_reduction_percent:.1f}%", border=True)
 
     st.subheader("Transport topology")
-    render_topology(result.incidents)
-    st.subheader("Incident map")
-    by_id = {incident.incident_id: incident for incident in result.incidents}
-    selection = st.selectbox(
-        "Incident to show on map",
-        by_id,
-        format_func=lambda incident_id: (
-            f"{incident_id} · {by_id[incident_id].root_cause_element}"
-            f" · {by_id[incident_id].root_cause_alarm.alarm_type}"
-        ),
-        key=f"map-incident-{scenario}-{seed}-{window}",
-    )
-    selected_incident = by_id[selection]
-    st.caption(
-        "Illustrative route and equipment positions. Client faults are shown at "
-        "their terminal city. Basemap made with Natural Earth."
-    )
-    st.plotly_chart(
-        build_incident_map(selected_incident), width="stretch", theme=None,
-        key="selected-incident-map",
-    )
-    st.caption(
-        f"Affected services · {', '.join(selected_incident.affected_services) or 'None'}"
-    )
+    render_topology(result.incidents, topology)
+    if demo:
+        st.subheader("Incident map")
+        by_id = {incident.incident_id: incident for incident in result.incidents}
+        selection = st.selectbox(
+            "Incident to show on map",
+            by_id,
+            format_func=lambda incident_id: (
+                f"{incident_id} · {by_id[incident_id].root_cause_element}"
+                f" · {by_id[incident_id].root_cause_alarm.alarm_type}"
+            ),
+            key=f"map-incident-{scenario}-{seed}-{window}",
+        )
+        selected_incident = by_id[selection]
+        st.caption(
+            "Illustrative route and equipment positions. Client faults are shown at "
+            "their terminal city. Basemap made with Natural Earth."
+        )
+        st.plotly_chart(
+            build_incident_map(selected_incident), width="stretch", theme=None,
+            key="selected-incident-map",
+        )
+        st.caption(
+            f"Affected services · {', '.join(selected_incident.affected_services) or 'None'}"
+        )
 
     st.subheader("Incidents")
     for incident in result.incidents:
@@ -203,6 +213,22 @@ def main() -> None:
 
     if st.toggle("Show raw alarms"):
         st.dataframe(raw_alarm_table(alarms), hide_index=True, width="stretch")
+
+
+def main() -> None:
+    st.set_page_config(page_title="NOC Alarm Triage", layout="wide")
+    st.title("NOC Alarm Triage")
+    view = st.sidebar.radio("View", ("Demo triage", "World cable landings"))
+    if view == "Demo triage":
+        st.caption("Synthetic optical transport alarms · Chennai to Singapore")
+        render_triage(DEFAULT_TOPOLOGY, demo=True)
+        return
+
+    endpoints = render_landing_catalog()
+    if endpoints is not None:
+        st.subheader("Synthetic triage")
+        st.caption(f"Illustrative path · {endpoints[0]} → {endpoints[1]}")
+        render_triage(build_topology(*endpoints), demo=False)
 
 
 if __name__ == "__main__":

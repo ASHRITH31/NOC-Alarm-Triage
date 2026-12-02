@@ -6,7 +6,7 @@ from datetime import datetime
 from math import isfinite
 
 from generator import Alarm, AlarmType, Severity
-from topology import ELEMENTS, downstream_of, services_affected_by
+from topology import DEFAULT_TOPOLOGY, Topology
 
 DEFAULT_WINDOW_SECONDS = 30.0
 
@@ -83,17 +83,17 @@ def _deduplicate(
     return retained
 
 
-def _root_priority(alarm: Alarm) -> tuple[int, bool, datetime, str, str, str, str, str]:
+def _root_priority(alarm: Alarm, topology: Topology) -> tuple[int, bool, datetime, str, str, str, str, str]:
     return (
-        ELEMENTS[alarm.element].position_index,
+        topology.elements[alarm.element].position_index,
         alarm.alarm_type not in _HARD_FAULTS,
         *_chronological(alarm),
     )
 
 
-def _compatible(root: Alarm, candidate: Alarm) -> bool:
+def _compatible(root: Alarm, candidate: Alarm, topology: Topology) -> bool:
     if root.alarm_type in {"LOS", "AMP_PUMP_FAIL"}:
-        if candidate.alarm_type == "LOF" and ELEMENTS[candidate.element].type == "client_port":
+        if candidate.alarm_type == "LOF" and topology.elements[candidate.element].type == "client_port":
             return False
         return candidate.alarm_type in _HARD_SYMPTOMS
     if root.alarm_type in {"LOW_RX_POWER", "OSNR_DEGRADED"}:
@@ -104,7 +104,10 @@ def _compatible(root: Alarm, candidate: Alarm) -> bool:
 
 
 def correlate_alarms(
-    alarms: Iterable[Alarm], window_seconds: float = DEFAULT_WINDOW_SECONDS
+    alarms: Iterable[Alarm],
+    window_seconds: float = DEFAULT_WINDOW_SECONDS,
+    *,
+    topology: Topology = DEFAULT_TOPOLOGY,
 ) -> CorrelationResult:
     """Group retained alarms. Durations are seconds and confidence is 0–1."""
     if not isfinite(window_seconds) or window_seconds <= 0:
@@ -112,13 +115,13 @@ def correlate_alarms(
 
     ordered = sorted(alarms, key=_chronological)
     retained = _deduplicate(ordered, window_seconds)
-    pending = dict.fromkeys(sorted(retained, key=_root_priority))
+    pending = dict.fromkeys(sorted(retained, key=lambda alarm: _root_priority(alarm, topology)))
     incidents = []
 
     while pending:
         root = next(iter(pending))
         del pending[root]
-        downstream = {element.id for element in downstream_of(root.element)}
+        downstream = {element.id for element in topology.downstream_of(root.element)}
         scope = downstream | {root.element}
         nearby = tuple(
             alarm for alarm in pending
@@ -126,7 +129,7 @@ def correlate_alarms(
             and abs((alarm.timestamp - root.timestamp).total_seconds()) <= window_seconds
         )
         symptoms = tuple(sorted(
-            (alarm for alarm in nearby if _compatible(root, alarm)),
+            (alarm for alarm in nearby if _compatible(root, alarm, topology)),
             key=_chronological,
         ))
         for alarm in symptoms:
@@ -148,7 +151,7 @@ def correlate_alarms(
             root_cause_element=root.element,
             confidence=confidence,
             symptom_alarms=symptoms,
-            affected_services=tuple(service.id for service in services_affected_by(root.element)),
+            affected_services=tuple(service.id for service in topology.services_affected_by(root.element)),
             start_time=start,
             duration=(end - start).total_seconds(),
             severity=severity,
