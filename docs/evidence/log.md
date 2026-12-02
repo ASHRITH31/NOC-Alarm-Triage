@@ -131,3 +131,16 @@
   AppTest verified the mixed storm and cleared stale results on endpoint
   change. All 47 tests passed on Python 3.11.18.
 - Stage commit hash: `9957967d37068284e8ca61de038eca2cf3e62a0a`.
+
+## Dashboard UI refinement (2026-12-02)
+
+- Request: Make the dashboard easier to scan, bring the world map higher,
+  group the simulation controls, and refine the visual style.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Added a dark navy theme, a map-first world layout, grouped
+  simulation controls, and incident summaries with expandable timelines.
+  Inspected both views in the browser at desktop and 390-pixel widths.
+  AppTest exercised both views and all 47 pytest tests passed.
+- Stage commit hash: `d800d6a8493d77abfa87447233a773ab46d97a08`.
