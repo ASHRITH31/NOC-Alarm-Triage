@@ -15,7 +15,7 @@
 - Request: Establish repository conventions, dependencies, lifecycle
   documentation, pytest, and push-triggered CI.
 - Model: GPT 6.2 Sol light (as reported by the project owner).
-- Reasoning effort: Exact setting pending confirmation.
+- Reasoning effort: Light (from the project owner's supplied label, GPT 6.2 Sol light).
 - Rationale: Stage 0 is scaffolding and documentation (config files, templates,
   a CI workflow), so a lower effort setting is enough. Higher effort is
   reserved for the correlation engine and debugging in later stages.
