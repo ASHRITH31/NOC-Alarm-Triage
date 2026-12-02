@@ -1,0 +1,184 @@
+"""Streamlit dashboard for synthetic optical alarm triage."""
+
+from collections import Counter
+from html import escape
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+from correlator import DEFAULT_WINDOW_SECONDS, Incident, correlate_alarms
+from generator import SCENARIOS, Alarm, generate_alarms
+from topology import CLIENT_PORTS, LINE_PATH, SERVICES, downstream_of
+
+_SCENARIO_LABELS = {
+    "fiber_cut": "Fiber cut",
+    "amp_failure": "Amplifier failure",
+    "fiber_degradation": "Fiber degradation",
+    "isolated_card_fault": "Isolated card fault",
+    "mixed_storm": "Mixed storm",
+}
+_SEVERITY_COLORS = {
+    "critical": "red",
+    "major": "orange",
+    "minor": "blue",
+    "warning": "gray",
+}
+_TOPOLOGY_COLORS = {
+    "Root cause": ("#fecaca", "#7f1d1d"),
+    "Affected": ("#fde68a", "#78350f"),
+    "Healthy": ("#bbf7d0", "#14532d"),
+}
+
+
+def render_topology(incidents: tuple[Incident, ...]) -> None:
+    roots = {incident.root_cause_element for incident in incidents}
+    affected = {
+        element.id
+        for root in roots
+        for element in downstream_of(root)
+        if element.type != "client_port"
+    }
+    affected.update(
+        SERVICES[service_id].client_port_id
+        for incident in incidents
+        for service_id in incident.affected_services
+    )
+
+    boxes = []
+    for element in (*LINE_PATH, *CLIENT_PORTS):
+        status = "Healthy"
+        if element.id in roots:
+            status = "Root cause"
+        elif element.id in affected:
+            status = "Affected"
+
+        background, foreground = _TOPOLOGY_COLORS[status]
+        vendor = element.vendor or "Passive fiber"
+        boxes.append(
+            f'<div class="noc-node" style="background:{background};color:{foreground}">'
+            f'<strong>{escape(element.id)}</strong><small>{escape(vendor)}</small>'
+            f'<small>{status}</small></div>'
+        )
+
+    st.html(
+        """
+        <style>
+        .noc-topology { display: flex; gap: .4rem; overflow-x: auto; padding: .25rem 0 .65rem; }
+        .noc-node { flex: 1 0 5.8rem; padding: .55rem .45rem; border-radius: .55rem;
+                    line-height: 1.25; overflow-wrap: anywhere; }
+        .noc-node strong { font-size: .82rem; }
+        .noc-node small { display: block; font-size: .72rem; margin-top: .25rem; }
+        </style>
+        <div class="noc-topology" role="list" aria-label="Transport topology">
+        """
+        + "".join(boxes)
+        + "</div>"
+    )
+
+
+def render_timeline(incident: Incident) -> None:
+    alarms = (incident.root_cause_alarm, *incident.symptom_alarms)
+    points = [
+        {
+            "Seconds": (alarm.timestamp - incident.start_time).total_seconds(),
+            "Element": alarm.element,
+            "Role": "Root cause" if index == 0 else "Symptom",
+            "Alarm type": alarm.alarm_type,
+            "Alarm ID": alarm.alarm_id,
+        }
+        for index, alarm in enumerate(alarms)
+    ]
+    figure = px.scatter(
+        points,
+        x="Seconds",
+        y="Element",
+        color="Role",
+        symbol="Role",
+        color_discrete_map={"Root cause": "#ef4444", "Symptom": "#d97706"},
+        hover_data=["Alarm type", "Alarm ID"],
+        labels={"Seconds": "Seconds from incident start"},
+    )
+    figure.update_traces(marker_size=10)
+    figure.update_layout(
+        height=max(240, 135 + 28 * len({alarm.element for alarm in alarms})),
+        margin=dict(l=10, r=15, t=20, b=20),
+        legend=dict(orientation="h", title=None),
+    )
+    st.plotly_chart(figure, width="stretch", key=f"timeline-{incident.incident_id}")
+
+
+def render_incident(incident: Incident) -> None:
+    with st.container(border=True):
+        st.badge(incident.severity.title(), color=_SEVERITY_COLORS[incident.severity])
+        st.subheader(f"{incident.root_cause_element} · {incident.root_cause_alarm.alarm_type}")
+        st.caption(
+            f"{incident.incident_id} · {incident.start_time:%H:%M:%S %Z}"
+            f" · {incident.duration:.1f} s"
+        )
+        st.progress(incident.confidence, text=f"Confidence {incident.confidence:.1%}")
+
+        symptoms = Counter(alarm.alarm_type for alarm in incident.symptom_alarms)
+        summary = ", ".join(f"{alarm_type} ×{count}" for alarm_type, count in symptoms.most_common())
+        st.write(f"**Symptoms ({len(incident.symptom_alarms)})** · {summary or 'None'}")
+        st.write(f"**Affected services** · {', '.join(incident.affected_services) or 'None'}")
+        st.markdown(f"**Suggested action**\n\n{incident.suggested_action}")
+        st.markdown(f"**Correlation explanation**\n\n{incident.explanation}")
+        st.markdown("**Alarm timeline**")
+        render_timeline(incident)
+
+
+def raw_alarm_table(alarms: list[Alarm]) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "Alarm ID": alarm.alarm_id,
+            "Timestamp": alarm.timestamp,
+            "Element": alarm.element,
+            "Alarm type": alarm.alarm_type,
+            "Severity": alarm.severity,
+            "Message": alarm.message,
+        }
+        for alarm in alarms
+    )
+
+
+def main() -> None:
+    st.set_page_config(page_title="NOC Alarm Triage", layout="wide")
+    st.title("NOC Alarm Triage")
+    st.caption("Synthetic optical transport alarms · Chennai to Singapore")
+
+    with st.sidebar.form("scenario-controls"):
+        scenario = st.selectbox("Scenario", SCENARIOS, format_func=_SCENARIO_LABELS.__getitem__)
+        seed = st.number_input("Seed", min_value=0, max_value=2**31 - 1, value=49, step=1)
+        window = st.number_input(
+            "Correlation window (seconds)", min_value=1, max_value=300,
+            value=int(DEFAULT_WINDOW_SECONDS), step=1,
+        )
+        generate = st.form_submit_button("Generate", type="primary", width="stretch")
+
+    if generate or "triage_settings" not in st.session_state:
+        st.session_state.triage_settings = (scenario, seed, window)
+    scenario, seed, window = st.session_state.triage_settings
+    alarms = generate_alarms(scenario, seed)
+    result = correlate_alarms(alarms, window)
+
+    incident_label = "incident" if result.incident_count == 1 else "incidents"
+    st.header(f"{result.raw_count} raw alarms → {result.incident_count} {incident_label}")
+    st.caption(f"{_SCENARIO_LABELS[scenario]} · Seed {seed} · {window} s correlation window")
+    raw, incidents, reduction = st.columns(3)
+    raw.metric("Raw alarms", result.raw_count, border=True)
+    incidents.metric("Incidents", result.incident_count, border=True)
+    reduction.metric("Noise reduction", f"{result.noise_reduction_percent:.1f}%", border=True)
+
+    st.subheader("Transport topology")
+    render_topology(result.incidents)
+    st.subheader("Incidents")
+    for incident in result.incidents:
+        render_incident(incident)
+
+    if st.toggle("Show raw alarms"):
+        st.dataframe(raw_alarm_table(alarms), hide_index=True, width="stretch")
+
+
+if __name__ == "__main__":
+    main()
