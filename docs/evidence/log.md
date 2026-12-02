@@ -49,3 +49,17 @@
   storm's distinct card fault and 20 flap reports. All 27 tests passed
   on Python 3.11.18. The generator commit was pushed to origin/main.
 - Stage commit hash: `c903f25be3dd2994768d7b8784fb69cf7c1e9e9d`.
+
+## Stage 3 - Alarm correlator (2026-12-02)
+
+- Request: Build deterministic, topology-aware incident correlation with
+  deduplication, flap suppression, confidence, actions, and noise metrics.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Verified all five expected root and incident patterns across 50
+  seeds per scenario and confirmed that reversing inputs gives identical
+  results. At seed 49, the fiber cut went from 167 alarms to one incident
+  (99.40% reduction) and the mixed storm went from 188 to two (98.94%).
+  All 27 existing tests passed on Python 3.11.18.
+- Stage commit hash: `32d24e77f130ec73e6d976da9edb2f7ab86c0688`.
