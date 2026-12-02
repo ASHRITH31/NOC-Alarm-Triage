@@ -78,3 +78,17 @@
   line incident and triggered the isolation test failure. The normal code
   passed all 45 tests on Python 3.11.18. The test commit was pushed to origin/main.
 - Stage commit hash: `f252f76de4bd90dda8c3fa856d1493e3bc68d804`.
+
+## Stage 5 - Streamlit dashboard (2026-12-02)
+
+- Request: Build the local dashboard with scenario controls, incident KPIs,
+  vendor-labeled topology, explainable incident cards, timelines, and raw alarms.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Verified the local dashboard in the browser and with Streamlit
+  AppTest. At seed 49 and a 30-second window, the fiber cut showed 167 alarms
+  and one incident, and the mixed storm showed 188 alarms and two incidents.
+  The browser displayed the separate Client1 fault and raw table. AppTest
+  verified 188 raw rows. All 45 tests passed on Python 3.11.18.
+- Stage commit hash: `be05db8ff8521ce51d754b589cf3dcaca62326df`.
