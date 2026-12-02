@@ -1,0 +1,83 @@
+# NOC Alarm Triage
+
+A fiber cut or amplifier failure can trigger hundreds of loss-of-signal,
+framing, optical quality, and client outage alarms. When the alarms arrive
+from multiple vendor systems, an operator has to piece together the fault
+and its service impact across those systems.
+
+NOC Alarm Triage correlates those alarms on a shared optical topology. Its
+Streamlit dashboard shows the suspected root cause, confidence, downstream
+symptoms, affected services, and a suggested next action for each incident.
+
+**All network topology, equipment locations, services, and alarms are synthetic.**
+The demo models a fictional Chennai-to-Singapore transport path.
+
+## Architecture
+
+```text
+topology.py (spans, equipment, channels, services)
+    |                         |
+    v                         v
+generator.py ----------> correlator.py ----------> app.py
+(seed + scenario)        (rules + time window)     (Streamlit)
+    |                                               ^
+    +---------------- raw alarm table --------------+
+```
+
+## Run locally
+
+Use Python 3.11. In PowerShell, run these commands from the repository root.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\streamlit.exe run app.py
+```
+
+Open [localhost:8501](http://localhost:8501). On macOS or Linux, use
+`python3.11 -m venv .venv`, then run `.venv/bin/python -m pip install -r requirements.txt`
+and `.venv/bin/streamlit run app.py`. In an activated environment, the launch
+command is `streamlit run app.py`.
+
+Run tests with `python -m pytest` in the activated environment.
+[GitHub Actions](https://github.com/ASHRITH31/NOC-Alarm-Triage/actions) runs pytest on push.
+
+## How correlation works
+
+1. Generate timestamped alarms for the selected scenario and seed.
+2. Sort the alarms and keep the first report of a repeated signature within
+   the correlation window. Repeated link flaps are suppressed per element.
+3. Consider upstream elements first. At the same position, prefer hard
+   faults, then earlier alarms. Group compatible alarms at that element or
+   downstream within the configured window, which defaults to 30 seconds.
+4. Estimate confidence using the share of nearby alarms explained, the timing
+   of the symptoms relative to the root, and the diagnostic value assigned to
+   the root alarm type. Look up affected services and the suggested action.
+5. Calculate noise reduction as `100 × (1 − incident count / raw alarm count)`.
+
+## Assumptions and limitations
+
+- The topology is a directional linear transport path with three shared
+  DWDM channels and four services. The rules assume downstream propagation.
+- The rules use a static, synthetic topology and a small alarm vocabulary.
+  Confidence is a rule score. Incident duration uses the retained alarms.
+- The demo runs locally without a database, live network APIs, or machine learning.
+
+## Future work
+
+- Ingest SNMP traps, syslog, and NETCONF notifications.
+- Normalize per-vendor alarm identifiers and severities.
+- Evaluate learned correlation against labelled incidents.
+- Integrate ticketing and operator feedback.
+
+## 60-second demo
+
+| Time | Action |
+| --- | --- |
+| 0–15 s | Open **Fiber cut** with seed **49** and a **30 s** window. Show **167 raw alarms → 1 incident** and **99.4%** noise reduction. |
+| 15–30 s | Point to the red **Amp2–Amp3** span. Open the incident details and read the root, affected services, and suggested C-OTDR check. |
+| 30–45 s | Select **Mixed storm** and click **Generate**. Show **188 raw alarms → 2 incidents** and the separate **Client1 · LOF** card. |
+| 45–60 s | Show the symptom timeline and turn on **Show raw alarms** to compare the original alarm stream with the incident view. |
+
+See the [Understand stage](docs/lifecycle/01-understand.md) and
+[project evidence log](docs/evidence/log.md) for build and verification details.
