@@ -21,4 +21,5 @@
   reserved for the correlation engine and debugging in later stages.
 - Outcome: Added project instructions, dependencies, lifecycle documentation,
   push-triggered CI, and a dependency import smoke test.
-- Stage commit hash: Pending the foundation commit.
+  All three smoke checks passed on Python 3.11.18.
+- Stage commit hash: `bb4db944688ae12c1211625eff5daeabe3081fde`.
