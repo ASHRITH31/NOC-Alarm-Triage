@@ -9,6 +9,7 @@ import streamlit as st
 
 from correlator import DEFAULT_WINDOW_SECONDS, Incident, correlate_alarms
 from generator import SCENARIOS, Alarm, generate_alarms
+from incident_map import build_incident_map
 from topology import CLIENT_PORTS, LINE_PATH, SERVICES, downstream_of
 
 _SCENARIO_LABELS = {
@@ -172,6 +173,30 @@ def main() -> None:
 
     st.subheader("Transport topology")
     render_topology(result.incidents)
+    st.subheader("Incident map")
+    by_id = {incident.incident_id: incident for incident in result.incidents}
+    selection = st.selectbox(
+        "Incident to show on map",
+        by_id,
+        format_func=lambda incident_id: (
+            f"{incident_id} · {by_id[incident_id].root_cause_element}"
+            f" · {by_id[incident_id].root_cause_alarm.alarm_type}"
+        ),
+        key=f"map-incident-{scenario}-{seed}-{window}",
+    )
+    selected_incident = by_id[selection]
+    st.caption(
+        "Illustrative route and equipment positions. Client faults are shown at "
+        "their terminal city. Basemap made with Natural Earth."
+    )
+    st.plotly_chart(
+        build_incident_map(selected_incident), width="stretch", theme=None,
+        key="selected-incident-map",
+    )
+    st.caption(
+        f"Affected services · {', '.join(selected_incident.affected_services) or 'None'}"
+    )
+
     st.subheader("Incidents")
     for incident in result.incidents:
         render_incident(incident)

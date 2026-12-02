@@ -55,6 +55,15 @@ Run tests with `python -m pytest` in the activated environment.
    the root alarm type. Look up affected services and the suggested action.
 5. Calculate noise reduction as `100 × (1 − incident count / raw alarm count)`.
 
+## Incident map
+
+Use **Incident to show on map** to locate the suspected root and its
+downstream impact. The route and equipment locations are illustrative.
+The only geographic reference data is the bundled public-domain
+[Natural Earth 1:110m land layer](https://www.naturalearthdata.com/about/terms-of-use/),
+sourced from [Natural Earth Vector v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson).
+The map works without a live tile service.
+
 ## Assumptions and limitations
 
 - The topology is a directional linear transport path with three shared
@@ -75,8 +84,8 @@ Run tests with `python -m pytest` in the activated environment.
 | Time | Action |
 | --- | --- |
 | 0–15 s | Open **Fiber cut** with seed **49** and a **30 s** window. Show **167 raw alarms → 1 incident** and **99.4%** noise reduction. |
-| 15–30 s | Point to the red **Amp2–Amp3** span. Open the incident details and read the root, affected services, and suggested C-OTDR check. |
-| 30–45 s | Select **Mixed storm** and click **Generate**. Show **188 raw alarms → 2 incidents** and the separate **Client1 · LOF** card. |
+| 15–30 s | Point to the red **Amp2–Amp3** span. Show the same span on the incident map, then read the affected services and suggested C-OTDR check. |
+| 30–45 s | Select **Mixed storm** and click **Generate**. Show **188 raw alarms → 2 incidents** and select **Client1 · LOF** on the incident map. |
 | 45–60 s | Show the symptom timeline and turn on **Show raw alarms** to compare the original alarm stream with the incident view. |
 
 See the [Understand stage](docs/lifecycle/01-understand.md) and
