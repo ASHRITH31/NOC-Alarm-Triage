@@ -144,3 +144,16 @@
   Inspected both views in the browser at desktop and 390-pixel widths.
   AppTest exercised both views and all 47 pytest tests passed.
 - Stage commit hash: `d800d6a8493d77abfa87447233a773ab46d97a08`.
+
+## One-click mixed-storm demo (2026-12-02)
+
+- Request: Add a one-click Chennai to Tuas mixed-storm preset and update
+  the one-minute demo walkthrough.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Browser verification showed 188 raw alarms, two incidents, and
+  the separate Client1 fault after one click. A regression test confirmed
+  that users can change the destination, run a custom scenario, and
+  restore the preset. All 48 pytest tests passed.
+- Stage commit hash: `a94fc8306ee25d191dd86b77d390eca4a77026a6`.
