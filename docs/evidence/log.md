@@ -23,3 +23,15 @@
   push-triggered CI, and a dependency import smoke test.
   All three smoke checks passed on Python 3.11.18.
 - Stage commit hash: `bb4db944688ae12c1211625eff5daeabe3081fde`.
+
+## Stage 1 - Topology (2026-12-02)
+
+- Request: Model the synthetic Chennai-to-Singapore line, spans, DWDM
+  channels, and client services. Add topology and service-impact lookups.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Implemented the topology and verified downstream order, shared
+  span impact, and client-port isolation. All nine tests passed on Python
+  3.11.18. The topology commit was pushed to origin/main.
+- Stage commit hash: `ccf6c592d39c0f2e9732b450ebf275e38d9edcb8`.
