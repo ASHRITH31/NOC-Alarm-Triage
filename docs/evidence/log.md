@@ -28,7 +28,7 @@
 
 - Request: Model the synthetic Chennai-to-Singapore line, spans, DWDM
   channels, and client services. Add topology and service-impact lookups.
-- Model: Pending project owner confirmation.
+- Model: GPT 6.2 Sol light (confirmed by the project owner).
 - Reasoning effort: Pending project owner confirmation.
 - Rationale: Pending project owner confirmation.
 - Outcome: Implemented the topology and verified downstream order, shared
