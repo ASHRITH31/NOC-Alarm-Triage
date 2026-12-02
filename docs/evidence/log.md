@@ -42,8 +42,9 @@
 - Request: Generate five seeded synthetic scenarios with a cross-vendor
   fiber-cut cascade, timestamp jitter, duplicates, and a mixed storm.
 - Model: Pending project owner confirmation.
-- Reasoning effort: Pending project owner confirmation.
-- Rationale: Pending project owner confirmation.
+- Reasoning effort: Light (chosen retrospectively with owner authorization).
+- Rationale: The five scenario definitions were specified, and seeded tests
+  could check the generated counts, timing, and composition.
 - Outcome: Implemented all five scenarios and all ten alarm types.
   Verified reproducibility, the fiber-cut count and timing, and the mixed
   storm's distinct card fault and 20 flap reports. All 27 tests passed
@@ -55,11 +56,25 @@
 - Request: Build deterministic, topology-aware incident correlation with
   deduplication, flap suppression, confidence, actions, and noise metrics.
 - Model: Pending project owner confirmation.
-- Reasoning effort: Pending project owner confirmation.
-- Rationale: Pending project owner confirmation.
+- Reasoning effort: High (confirmed by the project owner).
+- Rationale: Time windows, downstream topology, and fault compatibility
+  interact in root selection and incident grouping.
 - Outcome: Verified all five expected root and incident patterns across 50
   seeds per scenario and confirmed that reversing inputs gives identical
   results. At seed 49, the fiber cut went from 167 alarms to one incident
   (99.40% reduction) and the mixed storm went from 188 to two (98.94%).
   All 27 existing tests passed on Python 3.11.18.
 - Stage commit hash: `32d24e77f130ec73e6d976da9edb2f7ab86c0688`.
+
+## Stage 4 - Correlator tests (2026-12-02)
+
+- Request: Verify scenario roots and incident counts, mixed-storm isolation,
+  and more than 90% noise reduction for the fiber cut.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: All 18 new tests passed against the existing correlator. An
+  intentionally injected in-memory regression merged the card fault into the
+  line incident and triggered the isolation test failure. The normal code
+  passed all 45 tests on Python 3.11.18. The test commit was pushed to origin/main.
+- Stage commit hash: `f252f76de4bd90dda8c3fa856d1493e3bc68d804`.
