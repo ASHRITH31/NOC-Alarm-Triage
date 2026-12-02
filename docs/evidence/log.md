@@ -117,3 +117,17 @@
   verified the Amp2 to Amp3 span and the separate Client1 fault at Singapore.
   The map uses a local basemap. All 45 tests passed on Python 3.11.18.
 - Stage commit hash: `503a5d80b6dab4669aab83d2334f422a8129d07e`.
+
+## World cable landings and two-location triage (2026-12-02)
+
+- Request: Add an offline world landing catalog, compare two selected
+  locations, and run synthetic triage using them as endpoints.
+- Model: Pending project owner confirmation.
+- Reasoning effort: Pending project owner confirmation.
+- Rationale: Pending project owner confirmation.
+- Outcome: Bundled 1,413 locations across 180 countries and territories
+  from a late-2022 archive. Browser verification showed shared cables
+  for Chennai and Tuas, then 167 raw alarms and one synthetic incident.
+  AppTest verified the mixed storm and cleared stale results on endpoint
+  change. All 47 tests passed on Python 3.11.18.
+- Stage commit hash: `9957967d37068284e8ca61de038eca2cf3e62a0a`.
