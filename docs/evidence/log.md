@@ -1,0 +1,24 @@
+# Stage evidence log
+
+## Entry template
+
+- Stage and date
+- Request
+- Model
+- Reasoning effort
+- Rationale
+- Outcome
+- Stage commit hash
+
+## Stage 0 - Foundations (2026-12-02)
+
+- Request: Establish repository conventions, dependencies, lifecycle
+  documentation, pytest, and push-triggered CI.
+- Model: GPT 6.2 Sol light (as reported by the project owner).
+- Reasoning effort: Exact setting pending confirmation.
+- Rationale: Stage 0 is scaffolding and documentation (config files, templates,
+  a CI workflow), so a lower effort setting is enough. Higher effort is
+  reserved for the correlation engine and debugging in later stages.
+- Outcome: Added project instructions, dependencies, lifecycle documentation,
+  push-triggered CI, and a dependency import smoke test.
+- Stage commit hash: Pending the foundation commit.
