@@ -80,6 +80,8 @@ in a **late-2022 snapshot**. It includes planned systems from that snapshot.
 A shared cable listing does not establish active connectivity or a service
 route. Simulations work for distinct endpoints with or without a shared cable.
 
+### Data source and license
+
 The offline landing catalog is adapted from TeleGeography's historical
 Submarine Cable Map as archived by
 [Open Undersea Cable Map](https://github.com/stevesong/open_undersea_cable_map/tree/e7903491e73bcac0d0b013b945897d10928483c4).

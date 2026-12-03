@@ -66,8 +66,9 @@ def render_topology(incidents: tuple[Incident, ...], topology: Topology) -> None
     st.html(
         """
         <style>
-        .noc-topology { display: flex; gap: .4rem; overflow-x: auto; padding: .25rem 0 .65rem; }
-        .noc-node { flex: 1 0 5.8rem; padding: .55rem .45rem; border-radius: .55rem;
+        .noc-topology { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
+                        gap: .4rem; padding: .25rem 0 .65rem; }
+        .noc-node { min-width: 0; padding: .55rem .45rem; border-radius: .55rem;
                     line-height: 1.25; overflow-wrap: anywhere; }
         .noc-node strong { font-size: .82rem; }
         .noc-node small { display: block; font-size: .72rem; margin-top: .25rem; }
