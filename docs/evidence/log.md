@@ -110,8 +110,9 @@
 - Request: Add an interactive map to the local dashboard so operators can
   locate a selected synthetic incident and see its downstream impact.
 - Model: Pending project owner confirmation.
-- Reasoning effort: Pending project owner confirmation.
-- Rationale: Pending project owner confirmation.
+- Reasoning effort: High (confirmed by the project owner).
+- Rationale: Same as Stage 3, where time windows, downstream topology, and
+  fault compatibility interact in root selection and incident grouping.
 - Outcome: Added the illustrative route, selectable incident highlights, and
   a bundled public-domain Natural Earth basemap. Browser and AppTest checks
   verified the Amp2 to Amp3 span and the separate Client1 fault at Singapore.
@@ -123,8 +124,9 @@
 - Request: Add an offline world landing catalog, compare two selected
   locations, and run synthetic triage using them as endpoints.
 - Model: Pending project owner confirmation.
-- Reasoning effort: Pending project owner confirmation.
-- Rationale: Pending project owner confirmation.
+- Reasoning effort: High (confirmed by the project owner).
+- Rationale: Same as Stage 3, where time windows, downstream topology, and
+  fault compatibility interact in root selection and incident grouping.
 - Outcome: Bundled 1,413 locations across 180 countries and territories
   from a late-2022 archive. Browser verification showed shared cables
   for Chennai and Tuas, then 167 raw alarms and one synthetic incident.
