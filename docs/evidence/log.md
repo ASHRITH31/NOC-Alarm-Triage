@@ -109,7 +109,7 @@
 
 - Request: Add an interactive map to the local dashboard so operators can
   locate a selected synthetic incident and see its downstream impact.
-- Model: Pending project owner confirmation.
+- Model: GPT 6.2 Sol (confirmed by the project owner).
 - Reasoning effort: High (confirmed by the project owner).
 - Rationale: Same as Stage 3, where time windows, downstream topology, and
   fault compatibility interact in root selection and incident grouping.
@@ -123,7 +123,7 @@
 
 - Request: Add an offline world landing catalog, compare two selected
   locations, and run synthetic triage using them as endpoints.
-- Model: Pending project owner confirmation.
+- Model: GPT 6.2 Sol (confirmed by the project owner).
 - Reasoning effort: High (confirmed by the project owner).
 - Rationale: Same as Stage 3, where time windows, downstream topology, and
   fault compatibility interact in root selection and incident grouping.
